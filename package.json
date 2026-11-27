@@ -27,6 +27,7 @@
     "contentful": "^11.4.6",
     "purgecss": "^6.0.0",
     "rehype-autolink-headings": "^7.1.0",
+    "three": "^0.187.0",
     "twemoji": "^14.0.2",
     "twit": "^1.1.20",
     "typescript": "^5.6.3"
