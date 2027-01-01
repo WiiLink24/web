@@ -1,0 +1,306 @@
+<section class="wifilm-pillar" id="wifilm-pillar" aria-label="Wii channel previews">
+  <div class="review2026_bg-gradient" aria-hidden="true"></div>
+  <div class="review2026_callout" aria-hidden="true">
+    <span style="display: flex; flex-direction: column; align-items: start; gap: 10px;">
+    <img class="review2026_callout-image" src="/img/review2026_logo.png" alt="WiiLink 2026 Year in Review" />
+    </span>
+    
+    <span style="display: flex; flex-direction: column; align-items: start; gap: 10px;">
+    <h2 class="review2026_callout-text">What a fun year it has been!</h2>
+    <p class="review2026_callout-subtext">WiiLink's new personalized year in review 2026 can now be requested!</p>
+    <button class="review2026_callout-button" onclick="window.location.href='https://review.wiilink.ca'"><img src="/icons/playing-cards-fan.svg" style="filter:invert(1);" alt="Request" /> Request your review</button>
+    </span>
+
+  </div>
+  <div class="wifilm-stripes" aria-hidden="true"></div>
+  <div class="wifilm-stage"></div>
+</section>
+
+<style>
+  .review2026_callout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    padding-left: 40px;
+    text-align: center;
+    color: #fff;
+    z-index: 3;
+  }
+
+  .review2026_callout-image {
+    max-width: 300px;
+    margin-bottom: 20px;
+    filter: invert(var(--invert));
+  }
+
+  .review2026_callout-text {
+    font-family: Gilroy;
+    font-size: 3rem;
+    margin-bottom: 10px;
+  }
+
+  .review2026_callout-subtext {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+  }
+
+  .review2026_callout-button {
+    background-color: #0059ff;
+    color: #ffffff !important;
+    border: none;
+    padding: 10px 20px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .review2026_callout-button:hover {
+    background-color: #0073e6;
+  }
+
+  .review2026_bg-gradient {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to right, var(--bg-color-secondary), transparent);
+    z-index: 2;
+  }
+  
+  .wifilm-pillar {
+    position: relative;
+    width: calc(100% - 30px);
+    max-width: 1500px;
+    height: clamp(340px, 62vh, 680px);
+    margin: 20px auto 80px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #1a1a1a;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+    touch-action: pan-y;
+  }
+
+  .wifilm-stripes {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: repeating-linear-gradient(
+      180deg,
+      var(--bg-color-tertiary) 0 8px,
+      var(--bg-color-secondary) 8px 16px
+    );
+    background-size: 100% 16px;
+    animation: wifilm-stripes 2.2s linear infinite;
+  }
+
+  .wifilm-stage {
+    filter: brightness(var(--brightness));
+    transform: translateY(-150px);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .wifilm-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes wifilm-stripes {
+    to {
+      background-position: 0 -16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wifilm-stripes {
+      animation: none;
+    }
+  }
+
+  @media only screen and (max-width: 1000px) {
+    .wifilm-pillar {
+      margin-top: 100px;
+      width: calc(100% - 10px);
+      min-height: 280px;
+    }
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+  import { loadGif } from "../lib/gifplayer.js";
+
+  const NAMES = [
+    "01_Super_Mario_Galaxy", "02_Sonic_Colors", "03_Pikmin_2", "04_Pikmin",
+    "05_Mario_Sports_Mix", "06_Mario_Party_8",
+    "08_Xenoblade_Chronicles", "09_New_Super_Mario_Bros_Wii", "10_Punch-Out",
+    "11_Endless_Ocean", "12_Mario_Kart_Wii", "13_Babysitting_Mama", "14_Wii_Music",
+    "15_Wii_Sports", "16_Super_Paper_Mario", "17_Wii_Fit", "18_Mario_All-Stars_25th_Anniversary"
+  ];
+
+  const R = 9, COLS = 14, ROWS = 4;
+  const TW = 3.6, TH = 1.9, ROW_STEP = 2.25;
+  const ROW_SPEED = 0.045;
+  const SWAP_EVERY = 5;
+  const CHANGES_PER_CYCLE = 12;
+  const FADE = 0.45;
+  const MOUSE_RANGE = Math.PI * 0.5;
+
+  const section = document.getElementById("wifilm-pillar");
+  if (section) boot(section);
+
+  function boot(section) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let visible = false, started = false;
+
+    const io = new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      if (visible && !started) { started = true; start(); }
+    }, { rootMargin: "200px" });
+    io.observe(section);
+
+    async function start() {
+      const players = await Promise.all(NAMES.map(async n => {
+        const p = await loadGif(`/pillar/${n}.gif`);
+        p.tex = new THREE.CanvasTexture(p.canvas);
+        p.tex.colorSpace = THREE.SRGBColorSpace;
+        p.tex.generateMipmaps = false;
+        p.tex.minFilter = THREE.LinearFilter;
+        p.tex.anisotropy = 4;
+        return p;
+      }));
+
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.setClearColor(0x000000, 0);
+      section.querySelector(".wifilm-stage").appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 100);
+      camera.lookAt(0, 0, 1);
+
+      const geo = new THREE.PlaneGeometry(TW, TH);
+      const tiles = [], grid = [];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.y = (r - (ROWS - 1) / 2) * ROW_STEP;
+        scene.add(m);
+        const t = { m, col: c, row: r, player: players[(r * COLS + c) % players.length], a: 0, state: "on", t: FADE, delay: 0 };
+        mat.map = t.player.tex;
+        tiles.push(t); grid.push(t);
+      }
+
+      function pick(t) {
+        const used = new Set([t.player]);
+        for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const n = grid[((t.row + dr + ROWS) % ROWS) * COLS + ((t.col + dc + COLS) % COLS)];
+          used.add(n.player);
+        }
+        let p;
+        do { p = players[Math.floor(Math.random() * players.length)]; } while (used.has(p));
+        return p;
+      }
+
+      const slot = Math.PI * 2 / COLS;
+      const rowOff = new Float32Array(ROWS);
+      let extra = 0, mouseTarget = 0, swapClock = 0;
+
+      section.addEventListener("pointermove", e => {
+        const r = section.getBoundingClientRect();
+        mouseTarget = ((e.clientX - r.left) / r.width - 0.5) * MOUSE_RANGE;
+      });
+
+      const resize = () => {
+        const w = section.clientWidth, h = section.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      };
+      new ResizeObserver(resize).observe(section);
+      resize();
+
+      const hfov = () => 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+
+      const clock = new THREE.Clock();
+
+      function frame() {
+        requestAnimationFrame(frame);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        if (!visible) return;
+
+        if (!reduce) {
+          extra += (mouseTarget - extra) * Math.min(1, dt * 3);
+          for (let r = 0; r < ROWS; r++) rowOff[r] += ROW_SPEED * (r % 2 ? -1 : 1) * dt;
+
+          swapClock += dt;
+          if (swapClock >= SWAP_EVERY) {
+            swapClock -= SWAP_EVERY;
+            const pool = tiles.filter(t => t.state === "on");
+            for (let k = 0; k < CHANGES_PER_CYCLE && pool.length; k++) {
+              const t = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+              t.state = "hold"; t.t = 0; t.delay = Math.random() * (SWAP_EVERY - 2 * FADE);
+            }
+          }
+        }
+
+        const base = extra;
+        for (const t of tiles) {
+          const a = base + rowOff[t.row] + t.col * slot;
+          t.a = a;
+          t.m.position.set(Math.sin(a) * R, t.m.position.y, Math.cos(a) * R);
+          t.m.rotation.y = a + Math.PI;
+
+          if (t.state === "hold") {
+            t.delay -= dt;
+            if (t.delay <= 0) { t.state = "out"; t.t = 0; }
+          } else if (t.state === "out") {
+            t.t += dt;
+            t.m.material.opacity = Math.max(0, 1 - t.t / FADE);
+            if (t.t >= FADE) {
+              t.state = "in"; t.t = 0;
+              t.player = pick(t); t.m.material.map = t.player.tex;
+              if (t.player.i < 0) t.player.step();
+              t.player.tex.needsUpdate = true;
+            }
+          } else {
+            t.t += dt;
+            t.m.material.opacity = Math.min(1, t.t / FADE);
+            if (t.t >= FADE) t.state = "on";
+          }
+        }
+
+        const limit = hfov() / 2 + 0.3;
+        for (const p of players) p.wanted = false;
+        for (const t of tiles) {
+          let d = t.a % (Math.PI * 2);
+          if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+          if (Math.abs(d) < limit) t.player.wanted = true;
+        }
+        for (const p of players) {
+          if (!p.wanted) continue;
+          p.tick(performance.now());
+          if (p.dirty) { p.tex.needsUpdate = true; p.dirty = false; }
+        }
+
+        renderer.render(scene, camera);
+      }
+      frame();
+    }
+  }
+</script>

@@ -9,6 +9,7 @@ import Socials from "../components/Socials.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import JumpIn from "../components/JumpIn.astro";
+import ReviewCallout from "../components/ReviewCallout.astro";
 import "../styles/shared.css";
 import { t, changeLanguage } from "i18next";
 
@@ -33,6 +34,7 @@ changeLanguage("en");
 
               <Hero />
             </div>
+            <ReviewCallout />
             <Services />
 
             <span id="donate"><Donate /></span>
